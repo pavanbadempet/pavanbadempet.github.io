@@ -282,6 +282,9 @@ copyDir(path.join(ROOT_DIR, 'assets'), path.join(SITE_DIR, 'assets'), (name) => 
 // Copy intro presentation
 copyDir(path.join(ROOT_DIR, 'intro'), path.join(SITE_DIR, 'intro'));
 
+// Copy interactive Data Engineering proof hub
+copyDir(path.join(ROOT_DIR, 'proof'), path.join(SITE_DIR, 'proof'));
+
 // Copy root metadata and manifests
 const rootFiles = ['favicon.ico', 'site.webmanifest', 'robots.txt', 'humans.txt', 'llms.txt', 'service-worker.js', '.nojekyll'];
 for (const f of rootFiles) {
