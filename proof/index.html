@@ -1,0 +1,707 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <title>Pavan Badempet — Data Engineering Proof & Availability Console</title>
+  <meta name="description" content="3.1 YOE Data Engineer (PySpark, Databricks, Apache Iceberg, AWS, Snowflake). PyPI sparklineage author, Nomura 42% AQE speedup, Nissan serverless telemetry, serving notice (LWD 22-Feb-2027).">
+  <style>
+    :root {
+      --bg-light: #f6f8fb;
+      --bg-dark: #0b111c;
+      --surface-light: #ffffff;
+      --surface-dark: #131c2b;
+      --surface-muted-light: #edf2f7;
+      --surface-muted-dark: #1a2639;
+      --border-light: #d7e0eb;
+      --border-dark: #28364d;
+      --text-light: #121c2b;
+      --text-dark: #e8eef7;
+      --muted-light: #4a5b73;
+      --muted-dark: #9fb0c8;
+      --accent-light: #0d5bd9;
+      --accent-dark: #58a6ff;
+      --accent-text-light: #ffffff;
+      --accent-text-dark: #071321;
+      --ok-light: #0f766e;
+      --ok-dark: #34d399;
+      --warn-light: #b45309;
+      --warn-dark: #fbbf24;
+      --crit-light: #b91c1c;
+      --crit-dark: #f87171;
+
+      --bg: var(--bg-light);
+      --surface: var(--surface-light);
+      --surface-muted: var(--surface-muted-light);
+      --border: var(--border-light);
+      --text: var(--text-light);
+      --muted: var(--muted-light);
+      --accent: var(--accent-light);
+      --accent-text: var(--accent-text-light);
+      --ok: var(--ok-light);
+      --warn: var(--warn-light);
+      --crit: var(--crit-light);
+      --code-bg: #0e1726;
+      --code-text: #e2e8f0;
+
+      color-scheme: light dark;
+      accent-color: var(--accent);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: var(--bg-dark);
+        --surface: var(--surface-dark);
+        --surface-muted: var(--surface-muted-dark);
+        --border: var(--border-dark);
+        --text: var(--text-dark);
+        --muted: var(--muted-dark);
+        --accent: var(--accent-dark);
+        --accent-text: var(--accent-text-dark);
+        --ok: var(--ok-dark);
+        --warn: var(--warn-dark);
+        --crit: var(--crit-dark);
+      }
+    }
+
+    @supports (color: light-dark(white, black)) {
+      :root {
+        --bg: light-dark(var(--bg-light), var(--bg-dark));
+        --surface: light-dark(var(--surface-light), var(--surface-dark));
+        --surface-muted: light-dark(var(--surface-muted-light), var(--surface-muted-dark));
+        --border: light-dark(var(--border-light), var(--border-dark));
+        --text: light-dark(var(--text-light), var(--text-dark));
+        --muted: light-dark(var(--muted-light), var(--muted-dark));
+        --accent: light-dark(var(--accent-light), var(--accent-dark));
+        --accent-text: light-dark(var(--accent-text-light), var(--accent-text-dark));
+        --ok: light-dark(var(--ok-light), var(--ok-dark));
+        --warn: light-dark(var(--warn-light), var(--warn-dark));
+        --crit: light-dark(var(--crit-light), var(--crit-dark));
+      }
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      -webkit-text-size-adjust: 100%;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100dvh;
+    }
+
+    a {
+      color: var(--accent);
+    }
+
+    .shell {
+      width: min(1080px, 92vw);
+      margin-inline: auto;
+      padding-block: clamp(1.25rem, 1rem + 1.5vw, 2.5rem);
+    }
+
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem 1.25rem;
+      padding-bottom: 1rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .brand-link {
+      font-weight: 700;
+      text-decoration: none;
+      color: var(--text);
+    }
+
+    .nav-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.9rem;
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      font-size: 0.95rem;
+    }
+
+    .hero {
+      margin-top: 1.5rem;
+      padding: clamp(1.2rem, 1rem + 1.2vw, 2rem);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+    }
+
+    h1 {
+      margin: 0 0 0.5rem;
+      font-size: clamp(1.5rem, 1.15rem + 1.5vw, 2.35rem);
+      line-height: 1.2;
+      letter-spacing: -0.02em;
+    }
+
+    h2 {
+      margin: 0 0 0.75rem;
+      font-size: clamp(1.15rem, 1rem + 0.6vw, 1.45rem);
+      line-height: 1.3;
+    }
+
+    h3 {
+      margin: 1rem 0 0.45rem;
+      font-size: 1.05rem;
+    }
+
+    .subtitle {
+      margin: 0;
+      color: var(--muted);
+      max-width: 72ch;
+    }
+
+    .cta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.65rem;
+      margin-top: 1.15rem;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.58rem 0.95rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-muted);
+      color: var(--text);
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 0.92rem;
+      cursor: pointer;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: var(--accent-text);
+    }
+
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 0.85rem;
+      margin-top: 1.25rem;
+    }
+
+    .metric-card {
+      background: var(--surface-muted);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.9rem 1rem;
+    }
+
+    .metric-label {
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+    }
+
+    .metric-value {
+      margin-top: 0.2rem;
+      font-size: 1.15rem;
+      font-weight: 700;
+    }
+
+    .metric-note {
+      margin-top: 0.25rem;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .notice-box {
+      margin-top: 1.15rem;
+      padding: 0.95rem 1rem;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      border-inline-start: 4px solid var(--ok);
+      background: var(--surface-muted);
+      font-size: 0.94rem;
+    }
+
+    .proof-section {
+      margin-top: 1.5rem;
+    }
+
+    .tablist {
+      display: flex;
+      overflow-x: auto;
+      border-bottom: 1px solid var(--border);
+      scrollbar-width: thin;
+    }
+
+    .tab-btn {
+      position: relative;
+      flex: none;
+      background: transparent;
+      border: 0;
+      color: var(--muted);
+      padding: 0.8rem 1rem;
+      font: inherit;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .tab-btn[aria-selected="true"] {
+      color: var(--accent);
+    }
+
+    .tab-btn[aria-selected="true"]::after {
+      content: "";
+      position: absolute;
+      inset: auto 0 0;
+      border-block-end: 3px solid var(--accent);
+    }
+
+    /* No padding/margin/border on tabpanel root so hidden="until-found" collapses cleanly */
+    [role="tabpanel"] {
+      display: block;
+    }
+
+    .panel-inner {
+      margin-top: 1rem;
+      padding: clamp(1rem, 0.9rem + 1vw, 1.5rem);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+
+    .preset-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-block: 0.75rem;
+    }
+
+    .preset-btn {
+      padding: 0.45rem 0.75rem;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface-muted);
+      color: var(--text);
+      font: inherit;
+      font-size: 0.88rem;
+      cursor: pointer;
+    }
+
+    .preset-btn[aria-pressed="true"] {
+      border-color: var(--accent);
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    pre {
+      margin: 0.65rem 0;
+      padding: 0.95rem 1rem;
+      border-radius: 10px;
+      background: var(--code-bg);
+      color: var(--code-text);
+      overflow-x: auto;
+      font-size: 0.87rem;
+      line-height: 1.5;
+    }
+
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    .lint-output {
+      margin-top: 0.75rem;
+      padding: 0.9rem 1rem;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-muted);
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 0.15rem 0.5rem;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      font-size: 0.78rem;
+      font-weight: 700;
+      margin-inline-end: 0.4rem;
+    }
+
+    .badge-crit {
+      color: var(--crit);
+      border-color: var(--crit);
+    }
+
+    .badge-warn {
+      color: var(--warn);
+      border-color: var(--warn);
+    }
+
+    .pipeline-flow {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 0.7rem;
+      margin-block: 1rem;
+    }
+
+    .stage-box {
+      padding: 0.85rem;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-muted);
+    }
+
+    .stage-box strong {
+      display: block;
+      margin-bottom: 0.25rem;
+    }
+
+    .faq-list details {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.75rem 1rem;
+      margin-top: 0.65rem;
+    }
+
+    .faq-list summary {
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .site-footer {
+      margin-top: 2rem;
+      padding-top: 1rem;
+      border-top: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <a class="brand-link" href="/">Pavan Badempet — Data Engineering</a>
+      <nav aria-label="Primary links">
+        <ul class="nav-links">
+          <li><a href="/">Home</a></li>
+          <li><a href="/assets/Pavan_Badempet_Resume.pdf">Resume PDF</a></li>
+          <li><a href="https://pypi.org/project/sparklineage/" rel="noopener">PyPI: sparklineage</a></li>
+          <li><a href="https://github.com/pavanbadempet" rel="noopener">GitHub</a></li>
+          <li><a href="https://calendly.com/pavan9b/30min" rel="noopener">Book 30m Screen</a></li>
+        </ul>
+      </nav>
+    </header>
+
+    <main>
+      <section class="hero" aria-labelledby="hero-heading">
+        <h1 id="hero-heading">Data Engineer (3.1 YOE) — Production Proof &amp; Availability</h1>
+        <p class="subtitle">
+          TCS Production Engineer for <strong>Nomura Capital Markets</strong> (Apache Iceberg, PySpark AQE, Dremio, Kubernetes/MinIO) and
+          <strong>Nissan Engineering</strong> (AWS Lambda, Step Functions, EventBridge, SQS DLQ, Snowflake). Databricks Certified Data Engineer Associate and author of <code>sparklineage</code> on PyPI.
+        </p>
+
+        <div class="cta-row">
+          <a class="btn btn-primary" href="/assets/Pavan_Badempet_Resume.pdf">Download 1-Page Resume PDF</a>
+          <a class="btn" href="tel:+917989256101">Call +91-7989256101</a>
+          <a class="btn" href="https://api.whatsapp.com/send?phone=917989256101&text=Hi%20Pavan%2C%20saw%20your%20Data%20Engineering%20proof%20page%20and%20would%20like%20to%20schedule%20a%20screen." rel="noopener">WhatsApp</a>
+          <a class="btn" href="https://calendly.com/pavan9b/30min" rel="noopener">Book 30m Screen</a>
+          <a class="btn" href="mailto:pavan9b@gmail.com">pavan9b@gmail.com</a>
+        </div>
+
+        <div class="metrics-grid">
+          <div class="metric-card">
+            <div class="metric-label">Notice &amp; Joining Certainty</div>
+            <div class="metric-value" id="notice-days-value">LWD: 22-Feb-2027</div>
+            <div class="metric-note" id="notice-math-note">Already resigned at TCS with confirmed HashedIn backup offer (0% counter-offer risk; buyout negotiable).</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">Nomura Lakehouse Impact</div>
+            <div class="metric-value">42% Faster Batch (3.8h &rarr; 2.2h)</div>
+            <div class="metric-note">50M+ daily (1B+/mo) Apache Iceberg pipelines + 22% compute savings on Kubernetes &amp; MinIO.</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">Nissan Serverless AWS &amp; Snowflake</div>
+            <div class="metric-value">120K+ Events/Day &middot; 24 Sources</div>
+            <div class="metric-note">S3 &rarr; EventBridge &rarr; Lambda &rarr; Step Functions &rarr; SQS DLQ &rarr; Snowflake idempotent MERGE.</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">Open-Source PyPI Library</div>
+            <div class="metric-value">sparklineage v0.2.6</div>
+            <div class="metric-note">0-dependency Python + Rust Spark Catalyst linter (0.024 ms/plan pre-flight OOM/skew checks).</div>
+          </div>
+        </div>
+
+        <div class="notice-box" role="status" aria-live="polite" id="recruiter-calendar-banner">
+          Loading live notice countdown...
+        </div>
+      </section>
+
+      <section class="proof-section" aria-labelledby="proof-tabs-heading">
+        <h2 id="proof-tabs-heading">Interactive Architecture &amp; Engineering Proof</h2>
+
+        <div class="tablist" role="tablist" aria-label="Technical proof modules">
+          <button type="button" role="tab" id="tab-linter" aria-selected="true" tabindex="0">sparklineage PyPI Linter</button>
+          <button type="button" role="tab" id="tab-nomura" aria-selected="false" tabindex="-1">Nomura Iceberg &amp; AQE</button>
+          <button type="button" role="tab" id="tab-nissan" aria-selected="false" tabindex="-1">Nissan AWS &rarr; Snowflake</button>
+          <button type="button" role="tab" id="tab-qa" aria-selected="false" tabindex="-1">HR &amp; Hiring Manager FAQ</button>
+        </div>
+
+        <div role="tabpanel" id="panel-linter" aria-labelledby="tab-linter" tabindex="0">
+          <div class="panel-inner">
+            <h3>Pre-Flight Spark Catalyst Linter Playground (<code>pip install sparklineage</code>)</h3>
+            <p>
+              Instead of waiting 2 hours on a 64-node cluster to discover an executor OOM or SortMergeJoin shuffle explosion,
+              <code>sparklineage</code> analyzes logical/physical Spark plans locally in <strong>24 &mu;s/plan</strong> with zero cluster runtime or external Kafka/Marquez infrastructure.
+              Select a production hazard below to inspect the rule detection and fix pattern:
+            </p>
+            <div class="preset-row" role="group" aria-label="Catalyst hazard scenarios">
+              <button type="button" class="preset-btn" data-scenario="cartesian" aria-pressed="true">RULE01: Cartesian Join</button>
+              <button type="button" class="preset-btn" data-scenario="broadcast" aria-pressed="false">RULE02: Missing Broadcast</button>
+              <button type="button" class="preset-btn" data-scenario="pushdown" aria-pressed="false">RULE04: Broken Partition Pruning</button>
+            </div>
+            <figure>
+              <figcaption id="linter-code-caption">PySpark anti-pattern vs pre-flight fix:</figcaption>
+              <pre role="region" aria-labelledby="linter-code-caption" tabindex="0"><code id="linter-code-block"></code></pre>
+            </figure>
+            <div class="lint-output" id="linter-finding-box"></div>
+            <p><a href="https://pypi.org/project/sparklineage/" rel="noopener">Inspect sparklineage v0.2.6 on PyPI &rarr;</a> &middot; <a href="https://github.com/pavanbadempet/AI-Healthcare-System" rel="noopener">AI-Healthcare-System (85 GitHub Stars) &rarr;</a></p>
+          </div>
+        </div>
+
+        <div role="tabpanel" id="panel-nomura" aria-labelledby="tab-nomura" hidden="until-found">
+          <div class="panel-inner">
+            <h3>Nomura Capital Markets — Apache Iceberg Lakehouse &amp; Skew Mitigation</h3>
+            <p>
+              End-to-end daily &amp; intraday financial data platform serving 50M+ records/day (1B+ cumulative rows/month) and 500K+ analytical Dremio queries/day.
+            </p>
+            <div class="pipeline-flow">
+              <div class="stage-box">
+                <strong>1. Bronze Ingestion</strong>
+                Immutable raw Parquet snapshots partitioned by trade date in MinIO / S3 with zero overwrite race conditions.
+              </div>
+              <div class="stage-box">
+                <strong>2. PySpark AQE &amp; Salting</strong>
+                Eliminated skewed-key executor spills via AQE (<code>skewJoin</code>), <code>broadcast()</code> lookup joins, and dynamic partition pruning.
+              </div>
+              <div class="stage-box">
+                <strong>3. Silver/Gold Iceberg</strong>
+                Idempotent SCD Type 2 <code>MERGE INTO</code> + compaction &amp; snapshot management for consistent ACID time-travel reads.
+              </div>
+              <div class="stage-box">
+                <strong>4. Dremio + K8s Runtime</strong>
+                Migrated off aging YARN/HDFS to containerized Kubernetes + MinIO: <strong>3.8h &rarr; 2.2h</strong> runtime (-42%) and <strong>-22%</strong> infra spend.
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div role="tabpanel" id="panel-nissan" aria-labelledby="tab-nissan" hidden="until-found">
+          <div class="panel-inner">
+            <h3>Nissan Engineering — Event-Driven AWS Serverless &rarr; Snowflake Telemetry</h3>
+            <p>
+              Resilient multi-feed vehicle telemetry ingestion across 24 external sources (120K+ daily JSON/API events) engineered for zero silent drops or duplicate loads.
+            </p>
+            <div class="pipeline-flow">
+              <div class="stage-box">
+                <strong>1. S3 + EventBridge</strong>
+                Object-created triggers validate schema envelopes in Python/<code>boto3</code> AWS Lambda before triggering downstream compute.
+              </div>
+              <div class="stage-box">
+                <strong>2. Step Functions Retries</strong>
+                Orchestrated exponential backoff + jitter on transient API/warehouse throttles across parallel state branches.
+              </div>
+              <div class="stage-box">
+                <strong>3. SQS DLQ + SNS Alerting</strong>
+                Malformed payloads isolate automatically into SQS Dead-Letter Queues with S3 key context and instant SNS on-call alerts.
+              </div>
+              <div class="stage-box">
+                <strong>4. Snowflake Idempotent Load</strong>
+                Deduplicated staging + <code>COPY INTO</code> / <code>MERGE</code> guarantees replay-safe Gold tables verified with <code>Pytest</code> + <code>moto</code> CI checks.
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div role="tabpanel" id="panel-qa" aria-labelledby="tab-qa" hidden="until-found">
+          <div class="panel-inner faq-list">
+            <h3>Direct Answers for Recruiters &amp; Hiring Managers</h3>
+            <details open>
+              <summary>How does your 22-Feb-2027 LWD align with a 30-60 day hiring timeline?</summary>
+              <p>
+                Most product/GCC interview loops (screening &rarr; technical rounds &rarr; hiring manager &rarr; BGV/offer release) run 3–4 weeks. Starting interviews now places offer rollout around late December/January, when remaining working notice naturally sits below 60 days — with early release / notice buyout open for discussion.
+              </p>
+            </details>
+            <details>
+              <summary>Why is there zero TCS counter-offer retention risk?</summary>
+              <p>
+                Resignation at TCS is already formal (LWD 22-Feb-2027) and backed by a confirmed HashedIn by Deloitte offer. Choosing your team means joining cleanly rather than testing market salary for a retention match.
+              </p>
+            </details>
+            <details>
+              <summary>Which tools do you use daily in production (and which do you avoid claiming)?</summary>
+              <p>
+                Daily production hands-on: PySpark, Databricks, Spark SQL tuning, Apache Iceberg, Delta Lake, SQL (window functions, deduplication, SCD Type 2), Python (boto3, pytest, moto), AWS (S3, Lambda, Step Functions, EventBridge, SQS/SNS), Snowflake, Apache Airflow, AutoSys, Dremio, Docker, and GitHub Actions. No fabricated buzzwords on resume or interviews.
+              </p>
+            </details>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <p>Pavan Badempet &middot; Hyderabad, India (Open to Bengaluru, Pune, Hyderabad, Hybrid, Remote) &middot; +91-7989256101 &middot; <a href="mailto:pavan9b@gmail.com">pavan9b@gmail.com</a></p>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      // 1. Live notice period & interview-loop math
+      const lwd = new Date("2027-02-22T00:00:00+05:30");
+      const now = new Date();
+      const msDay = 86400000;
+      const daysRemaining = Math.max(0, Math.ceil((lwd.getTime() - now.getTime()) / msDay));
+      const postLoopDays = Math.max(0, daysRemaining - 25);
+
+      const daysEl = document.getElementById("notice-days-value");
+      const bannerEl = document.getElementById("recruiter-calendar-banner");
+      if (daysEl) {
+        daysEl.textContent = daysRemaining + "d left (LWD 22-Feb-2027)";
+      }
+      if (bannerEl) {
+        bannerEl.innerHTML =
+          "<strong>Scheduling Math:</strong> Today there are <strong>" + daysRemaining +
+          " days</strong> left on notice. A standard 3–4 week interview + offer cycle lands your offer when remaining notice is ~<strong>" +
+          postLoopDays + " days</strong> (inside the &lt;60-day hiring window), with early release / buyout open and <strong>zero TCS counter-offer risk</strong>.";
+      }
+
+      // 2. Accessible tabs (roving tabindex + hidden="until-found" + beforematch)
+      const tabs = Array.from(document.querySelectorAll('[role="tab"]'));
+      const panels = Array.from(document.querySelectorAll('[role="tabpanel"]'));
+
+      function selectTab(targetTab, focusTab) {
+        for (const t of tabs) {
+          const isSel = t === targetTab;
+          t.setAttribute("aria-selected", String(isSel));
+          t.tabIndex = isSel ? 0 : -1;
+        }
+        const activeId = targetTab.id;
+        for (const p of panels) {
+          const match = p.getAttribute("aria-labelledby") === activeId;
+          if (match) {
+            p.removeAttribute("hidden");
+            p.tabIndex = 0;
+          } else {
+            p.setAttribute("hidden", "until-found");
+            p.removeAttribute("tabindex");
+          }
+        }
+        if (focusTab) {
+          targetTab.focus();
+        }
+        try {
+          targetTab.scrollIntoView({ block: "nearest", inline: "nearest", container: "nearest" });
+        } catch (_e) {
+          targetTab.scrollIntoView({ block: "nearest", inline: "nearest" });
+        }
+      }
+
+      for (const tab of tabs) {
+        tab.addEventListener("click", () => selectTab(tab, false));
+        tab.addEventListener("keydown", (ev) => {
+          const idx = tabs.indexOf(tab);
+          let nextIdx = -1;
+          if (ev.key === "ArrowRight") nextIdx = (idx + 1) % tabs.length;
+          else if (ev.key === "ArrowLeft") nextIdx = (idx - 1 + tabs.length) % tabs.length;
+          else if (ev.key === "Home") nextIdx = 0;
+          else if (ev.key === "End") nextIdx = tabs.length - 1;
+          if (nextIdx !== -1) {
+            ev.preventDefault();
+            selectTab(tabs[nextIdx], true);
+          }
+        });
+      }
+
+      for (const panel of panels) {
+        panel.addEventListener("beforematch", () => {
+          const ownerId = panel.getAttribute("aria-labelledby");
+          const ownerTab = tabs.find((t) => t.id === ownerId);
+          if (ownerTab) selectTab(ownerTab, false);
+        });
+      }
+
+      // 3. Interactive sparklineage scenario switcher
+      const SCENARIOS = {
+        cartesian: {
+          code:
+            "# Anti-pattern: implicit cross join creates N x M stage explosion\n" +
+            "bad_df = trades_df.join(books_df)\n\n" +
+            "# Fix caught pre-flight by sparklineage:\n" +
+            "from pyspark.sql import functions as F\n" +
+            "good_df = trades_df.join(F.broadcast(books_df), on='book_id', how='inner')",
+          badgeClass: "badge-crit",
+          rule: "RULE01_CARTESIAN_HAZARD [CRITICAL]",
+          detail: "Detected missing join predicate across 50M+ daily fact rows before Spark driver submission. Prevented O(N*M) disk spill (analysis time: 0.024 ms)."
+        },
+        broadcast: {
+          code:
+            "# Sub-optimal SortMergeJoin shuffles multi-GB fact table unnecessarily\n" +
+            "slow_df = events_df.join(dealer_dim_40mb, on='dealer_id')\n\n" +
+            "# Fix caught pre-flight by sparklineage:\n" +
+            "fast_df = events_df.join(F.broadcast(dealer_dim_40mb), on='dealer_id')",
+          badgeClass: "badge-warn",
+          rule: "RULE02_BROADCAST_OPPORTUNITY [WARNING]",
+          detail: "Identified un-hinted small dimension join inside SortMergeJoinExec; applying broadcast() eliminates wide shuffle exchange across executors."
+        },
+        pushdown: {
+          code:
+            "# Expression around partition column disables Parquet/Iceberg pruning\n" +
+            "full_scan = df.filter(F.date_format('trade_ts', 'yyyy-MM-dd') == '2026-12-02')\n\n" +
+            "# Fix preserving partition & Iceberg manifest pruning:\n" +
+            "pruned = df.filter((F.col('trade_ts') >= '2026-12-02') & (F.col('trade_ts') < '2026-12-03'))",
+          badgeClass: "badge-warn",
+          rule: "RULE04_NON_PUSHDOWN_FILTER [WARNING]",
+          detail: "Detected scalar transform wrapping partition filter column; rewriting as range predicates cuts Iceberg manifest & Parquet scan I/O."
+        }
+      };
+
+      const presetButtons = Array.from(document.querySelectorAll("[data-scenario]"));
+      const codeEl = document.getElementById("linter-code-block");
+      const boxEl = document.getElementById("linter-finding-box");
+
+      function renderScenario(key) {
+        const s = SCENARIOS[key] || SCENARIOS.cartesian;
+        if (codeEl) codeEl.textContent = s.code;
+        if (boxEl) {
+          boxEl.innerHTML =
+            '<span class="badge ' + s.badgeClass + '">' + s.rule + '</span> ' +
+            '<span>' + s.detail + '</span>';
+        }
+        for (const b of presetButtons) {
+          b.setAttribute("aria-pressed", String(b.getAttribute("data-scenario") === key));
+        }
+      }
+
+      for (const b of presetButtons) {
+        b.addEventListener("click", () => renderScenario(b.getAttribute("data-scenario")));
+      }
+      renderScenario("cartesian");
+    })();
+  </script>
+</body>
+</html>
